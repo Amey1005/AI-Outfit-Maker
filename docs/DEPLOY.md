@@ -1,9 +1,23 @@
 # Deploying
 
-## Recommended: one free Hugging Face Space (website + API at one address)
+## Free: share from your own PC (Cloudflare quick tunnel)
 
-Free web hosts usually give ~512 MB of memory; FashionCLIP + PyTorch need several GB. A free Hugging Face Space
-(Docker, CPU basic: 2 vCPU, 16 GB RAM) fits, and serves the built website from the same container as the API, so
+Works only while your PC is on and the app is running; the link changes every time you start the tunnel.
+
+1. Build the website for one-address serving: `cd frontend` then `npm run build:share`.
+2. Start the backend serving that website (PowerShell, from `backend/`):
+   `$env:FRONTEND_DIR="C:\path	o\outfit-makerrontend\dist"` then `python -m uvicorn app.main:app --port 8000`.
+   Check http://localhost:8000 shows the app.
+3. Install cloudflared once (`winget install Cloudflare.cloudflared`), then run
+   `cloudflared tunnel --url http://localhost:8000` and share the `https://....trycloudflare.com` link it prints.
+
+Each visitor gets their own empty wardrobe (identity is a random ID in their browser); photos they upload are saved on
+your PC. Stop sharing with Ctrl + C in the cloudflared window.
+
+## Hugging Face Space (needs a paid PRO plan for Docker Spaces) (website + API at one address)
+
+Free web hosts usually give ~512 MB of memory; FashionCLIP + PyTorch need several GB. A Hugging Face Space
+(Docker, CPU basic: 2 vCPU, 16 GB RAM) fits - but Docker Spaces now require a PRO subscription - and serves the built website from the same container as the API, so
 there is one public link and no CORS setup.
 
 1. Put the trained checkpoint at `ml/checkpoints/compat.pt` (it is not in git; download it from Google Drive).
