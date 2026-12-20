@@ -37,6 +37,7 @@ export default function Upload({ goTo }) {
         setError(`${file.name}: ${e.message}`);
       }
     }
+    setType(""); // a forced type applies to this batch only, never silently to the next photos
     setBusy(false);
   }
 
