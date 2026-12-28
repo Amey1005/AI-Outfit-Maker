@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import Upload from "./pages/Upload.jsx";
 import Wardrobe from "./pages/Wardrobe.jsx";
 import Suggestions from "./pages/Suggestions.jsx";
 import Settings from "./pages/Settings.jsx";
+
+// Only the in-browser build loads the model code (keeps ONNX Runtime out of the normal site).
+const ModelStatus = import.meta.env.VITE_LOCAL === "1" ? lazy(() => import("./local/ModelStatus.jsx")) : null;
 
 const TABS = [
   ["wardrobe", "Wardrobe", Wardrobe],
@@ -39,6 +42,7 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-6">
+        {ModelStatus && <Suspense fallback={null}><ModelStatus /></Suspense>}
         <Page goTo={setTab} />
       </main>
     </>

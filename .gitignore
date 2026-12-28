@@ -13,3 +13,6 @@ ml/checkpoints/*.pt
 
 # local backups made by the maintenance scripts
 backend/*.backup-*.db
+
+# exported browser models (hosted separately, see docs/BROWSER.md)
+/frontend/public/models/

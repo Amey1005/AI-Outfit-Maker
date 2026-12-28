@@ -26,6 +26,8 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - run: npm run build:web   # the in-browser version (models load from a URL, so none are needed here)
+        working-directory: frontend
 
   docker:
     runs-on: ubuntu-latest

@@ -27,6 +27,7 @@ Type-aware compatibility model trained on FashionCLIP embeddings of **Polyvore O
 * **Taste learning:** likes/dislikes move a per-user preference vector that re-ranks suggestions.
 * **What to buy next:** for each category (tops, bottoms, layers, shoes) the named styles - baggy jeans, bomber jacket, loafers... - that would create the most new good outfits, with a shopping-search link.
 * **Privacy:** no login (a random browser ID), and one button deletes every photo and record.
+* **In-browser version:** the same models exported to ONNX (FashionCLIP int8-quantised to 96 MB) run in the visitor's browser with ONNX Runtime Web, and the wardrobe is kept in IndexedDB, so the site needs no server and is hosted for free. On the real 59-item wardrobe it gives the same outfits as the Python app. See [docs/BROWSER.md](docs/BROWSER.md).
 
 ## How it works
 

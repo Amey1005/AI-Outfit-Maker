@@ -11,7 +11,11 @@ export function userId() {
   return id;
 }
 
-export const imageSrc = (path) => `${API_URL}${path}`;
+// In-browser build (`npm run build:web`): no server at all. Models run in the page and the wardrobe is kept in
+// this browser's storage; see src/local/ and docs/BROWSER.md.
+export const LOCAL = import.meta.env.VITE_LOCAL === "1";
+
+export const imageSrc = (path) => (/^(blob|data):/.test(path) ? path : `${API_URL}${path}`);
 
 export const TYPES = ["t-shirt", "shirt", "hoodie", "sweater", "jacket", "coat", "track jacket", "jeans", "trousers",
   "track pants", "shorts", "skirt", "dress", "sneakers", "formal shoes", "sandals", "boots"];
@@ -27,6 +31,10 @@ export const WEAR = [
 ];
 
 export async function api(path, { method = "GET", json, form } = {}) {
+  if (import.meta.env.VITE_LOCAL === "1") {   // written out so normal builds drop the in-browser code
+    const { localApi } = await import("./local/api.js");
+    return localApi(path, { method, json, form });
+  }
   const headers = { "X-User-Id": userId() };
   let body;
   if (json) {
