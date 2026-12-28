@@ -1,5 +1,7 @@
 # In-browser version (free, always-on hosting)
 
+Live: https://ai-outfit-maker-lac.vercel.app (models hosted at https://huggingface.co/Ameykushare/outfit-maker-models)
+
 The normal app needs the Python backend (FastAPI + PyTorch, about 2 GB of RAM), so it cannot run on free static
 hosting. The in-browser version runs the same models **inside the visitor's browser** with
 [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/), so the site is just static files and can be hosted

@@ -2,6 +2,8 @@
 
 An AI wardrobe assistant. Upload photos of your clothes; the app removes the background, tags each item (type, color, pattern, material), shows what matches any item, suggests outfits for an occasion adjusted to today's weather, learns your taste from likes/dislikes, and tells you which new items would unlock the most new outfits.
 
+**Try it live: [ai-outfit-maker-lac.vercel.app](https://ai-outfit-maker-lac.vercel.app)** - the AI runs in your browser, so your photos never leave your device (the first visit downloads ~110 MB of models; see [docs/BROWSER.md](docs/BROWSER.md)).
+
 ![Outfit Maker demo: upload with background removal, wardrobe, outfit suggestions](docs/demo.gif)
 
 *Upload a photo -> background removed and tagged -> your wardrobe -> outfit suggestions (sped up 1.6x).*
