@@ -23,7 +23,7 @@ Type-aware compatibility model trained on FashionCLIP embeddings of **Polyvore O
 
 ## Features
 
-* **Upload** a photo; you say whether it is menswear, womenswear or unisex. The background is removed (rembg `u2netp`), and the item is tagged by FashionCLIP zero-shot prompts plus LAB k-means colors. Wrong type or color can be fixed in one click.
+* **Upload** a photo; you say whether it is menswear, womenswear or unisex. The background is removed (rembg `u2netp`), and the item is tagged by FashionCLIP zero-shot prompts plus LAB k-means colors. Wrong type or color can be fixed in one click. Non-clothing photos (a cat, a screenshot) are rejected by adding negative prompts to the zero-shot step; borderline ones ask you before they are added.
 * **Matches:** tap any item to see what goes with it, ranked by the compatibility model.
 * **Outfit suggestions** for college, party, formal or gym, filtered by live weather (Open-Meteo) - e.g. no shorts when it is cold, no suede in rain - and by occasion rules (a party jacket never goes to the gym). Menswear and womenswear are never mixed in one outfit.
 * **Taste learning:** likes/dislikes move a per-user preference vector that re-ranks suggestions.

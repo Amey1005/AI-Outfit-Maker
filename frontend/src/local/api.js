@@ -2,7 +2,7 @@
 // pages work unchanged: `api()` in src/api.js calls `localApi()` when the site is built with VITE_LOCAL=1.
 import * as store from "./store.js";
 import { loadCompat, loadText } from "./models.js";
-import { FINE_TO_COARSE, NAMED_COLORS, tagPhoto } from "./pipeline.js";
+import { FINE_TO_COARSE, NAMED_COLORS, NotClothing, tagPhoto } from "./pipeline.js";
 import { condition, fetchWeather, matchesFor, suggest, updatePref, wardrobeGaps } from "./engine.js";
 
 const WEAR = ["menswear", "womenswear", "unisex"];
@@ -32,7 +32,7 @@ async function upload(form) {
   const wear = form.get("wear") || "unisex";
   if (!WEAR.includes(wear)) fail(`wear must be one of ${WEAR.join(", ")}`);
   if (file.size > 15 * 1024 * 1024) fail("image too large");
-  const t = await tagPhoto(file, form.get("type") || null, wear);
+  const t = await tagPhoto(file, form.get("type") || null, wear, form.get("confirm") === "true");
   const item = { ...t, wear, created: Date.now() };
   item.id = await store.addItem(item);
   return itemJson(item);
@@ -137,6 +137,7 @@ export async function localApi(path, { method = "GET", json, form } = {}) {
     fail(`unknown request ${method} ${p}`);
   } catch (e) {
     if (e instanceof HttpError) throw new Error(e.message);
+    if (e instanceof NotClothing) throw Object.assign(new Error(e.message), { code: e.code, clothingProb: e.prob });
     console.error(e);
     throw new Error(e.message || "Something went wrong in the browser.");
   }

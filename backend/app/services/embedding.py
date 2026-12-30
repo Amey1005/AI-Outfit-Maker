@@ -12,7 +12,16 @@ from PIL import Image
 
 from app.config import settings
 from ml.color import rgb_to_lab
-from ml.taxonomy import MATERIALS, OCCASION_PROMPTS, OCCASIONS, PATTERNS, WOMENSWEAR_ONLY, labels_for
+from ml.taxonomy import (
+    FINE_LABELS,
+    MATERIALS,
+    NON_CLOTHING_LABELS,
+    OCCASION_PROMPTS,
+    OCCASIONS,
+    PATTERNS,
+    WOMENSWEAR_ONLY,
+    labels_for,
+)
 
 DIM = 512
 SPORT_LABELS = {"track pants", "track jacket"}
@@ -42,6 +51,9 @@ class LiteBackend:
         if style == "menswear" and fine in WOMENSWEAR_ONLY:
             fine = "t-shirt"
         return {"fine_type": fine, "type_confidence": 0.3, "pattern": "solid", "material": "cotton"}
+
+    def clothing_prob(self, emb) -> float | None:
+        return None  # no text model: the clothing check is skipped
 
     def archetype(self, fine: str, color_name: str, rgb) -> np.ndarray:
         px = np.tile(np.array(rgb, dtype=np.uint8), (400, 1))
@@ -75,6 +87,11 @@ class ClipBackend:
         pat, _, _ = self.clip.zero_shot(emb, PATTERNS, templates=("a photo of {} clothing", "a {} pattern garment"))
         mat, _, _ = self.clip.zero_shot(emb, MATERIALS, templates=("a photo of {} clothing", "a garment made of {}"))
         return {"fine_type": fine, "type_confidence": conf, "pattern": pat, "material": mat}
+
+    def clothing_prob(self, emb) -> float:
+        """Zero-shot over clothing AND non-clothing labels; the summed probability of the clothing ones."""
+        _, _, probs = self.clip.zero_shot(emb, FINE_LABELS + NON_CLOTHING_LABELS)
+        return float(probs[:len(FINE_LABELS)].sum())
 
     def archetype(self, fine: str, color_name: str, rgb) -> np.ndarray:
         return self.clip.embed_texts([f"a product image of a {color_name} {fine}"])[0]

@@ -34,6 +34,18 @@ FINE_TO_COARSE = {
 }
 FINE_LABELS = list(FINE_TO_COARSE)
 
+# Negative labels for the "is this clothing at all?" check. Zero-shot softmax always picks one of its labels, so
+# with clothing labels alone a photo of a cat still comes out as, say, a jacket. These give the model a way to say
+# "not clothing": a photo's clothing probability is the softmax mass on FINE_LABELS when both lists compete.
+NON_CLOTHING_LABELS = [
+    "person's face", "animal", "dog", "cat", "food", "drink", "car", "vehicle", "building", "landscape",
+    "room", "furniture", "screenshot", "document", "plant", "flower", "toy", "electronic device", "logo", "texture",
+]
+# Tuned on 59 real wardrobe photos (lowest clothing probability 0.968) and 50 random images (49 below 0.3; a person
+# in a spacesuit scored 0.42). Below REJECT the upload is refused; between the two the user is asked to confirm.
+CLOTHING_REJECT_BELOW = 0.3
+CLOTHING_ASK_BELOW = 0.85
+
 PATTERNS = ["solid", "striped", "checked", "floral", "printed"]
 MATERIALS = ["cotton", "denim", "knit", "leather", "suede", "canvas"]
 OCCASIONS = ["college", "party", "formal", "gym"]

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from conftest import png
 
 from app.services import weather as wx
@@ -285,3 +286,27 @@ def test_photos_can_live_in_the_database(client, user, monkeypatch):
 def test_media_route_refuses_paths_outside_the_media_folder(client):
     assert client.get("/media/../../app/config.py").status_code == 404
     assert client.get("/media/%2e%2e/%2e%2e/app/config.py").status_code == 404
+
+
+@pytest.mark.parametrize("prob,code", [(0.1, "not_clothing"), (0.6, "unsure")])
+def test_non_clothing_photos_are_rejected_or_questioned(client, user, monkeypatch, prob, code):
+    from app.services.embedding import get_backend
+
+    monkeypatch.setattr(type(get_backend()), "clothing_prob", lambda self, emb: prob)
+    img = {"file": ("x.png", png("t-shirt", "navy"), "image/png")}
+    r = client.post("/wardrobe/items", headers=user, files=img)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == code
+    # a borderline photo goes in once the user confirms it; a forced type skips the check altogether
+    assert client.post("/wardrobe/items", headers=user, files=img, data={"confirm": "true"}).status_code == (201 if code == "unsure" else 422)
+    assert client.post("/wardrobe/items", headers=user, files=img, data={"type": "t-shirt"}).status_code == 201
+
+
+def test_clothing_check_thresholds():
+    from app.services.tagging import NotClothing, check_clothing
+
+    check_clothing(None)
+    check_clothing(0.97)
+    check_clothing(0.5, confirmed=True)
+    for p, conf in ((0.2, True), (0.5, False)):
+        with pytest.raises(NotClothing):
+            check_clothing(p, confirmed=conf)

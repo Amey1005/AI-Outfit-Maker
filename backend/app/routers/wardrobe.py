@@ -10,7 +10,7 @@ from app.db import Item, User, get_db
 from app.routers.common import current_user, item_json, pair_matrix, to_witem
 from app.services.gaps import wardrobe_gaps
 from app.services.recommender import matches_for
-from app.services.tagging import tag_image
+from app.services.tagging import NotClothing, tag_image
 from ml.color import NAMED_COLORS
 from ml.taxonomy import FINE_TO_COARSE, STYLE_PREFS, WEAR
 
@@ -23,14 +23,19 @@ def _items(db: Session, user: User) -> list[Item]:
 
 @router.post("/items", status_code=201)
 async def upload_item(request: Request, file: UploadFile = File(...), type: str | None = Form(None),
-                      wear: str = Form("unisex"), user: User = Depends(current_user), db: Session = Depends(get_db)):
+                      wear: str = Form("unisex"), confirm: bool = Form(False),
+                      user: User = Depends(current_user), db: Session = Depends(get_db)):
     if wear not in WEAR:
         raise HTTPException(400, f"wear must be one of {WEAR}")
     data = await file.read()
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, "image too large")
     try:
-        tags = tag_image(data, type or None, wear)
+        tags = tag_image(data, type or None, wear, confirmed=confirm)
+    except NotClothing as e:
+        # 422 with a code the upload page understands: "unsure" lets the user add the photo anyway.
+        raise HTTPException(422, {"code": "not_clothing" if e.sure else "unsure", "message": str(e),
+                                  "clothing_prob": round(e.prob, 3)}) from None
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     except Exception:

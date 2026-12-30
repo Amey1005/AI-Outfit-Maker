@@ -83,7 +83,16 @@ def label_table(fc, labels, templates):
 
 def export_text(fc, out: Path):
     from app.services.gaps import STYLES
-    from ml.taxonomy import FINE_LABELS, MATERIALS, OCCASION_PROMPTS, OCCASIONS, PATTERNS
+    from ml.taxonomy import (
+        CLOTHING_ASK_BELOW,
+        CLOTHING_REJECT_BELOW,
+        FINE_LABELS,
+        MATERIALS,
+        NON_CLOTHING_LABELS,
+        OCCASION_PROMPTS,
+        OCCASIONS,
+        PATTERNS,
+    )
 
     occ = np.stack([fc.embed_texts(OCCASION_PROMPTS[o]).mean(0) for o in OCCASIONS])
     occ /= np.linalg.norm(occ, axis=1, keepdims=True)
@@ -92,6 +101,9 @@ def export_text(fc, out: Path):
     data = {
         "dim": 512,
         "fine": {"labels": FINE_LABELS, "emb": b64(label_table(fc, FINE_LABELS, FINE_TEMPLATES))},
+        # "is this clothing?" check: softmax over fine + these labels (same templates), see ml/taxonomy.py
+        "negative": {"labels": NON_CLOTHING_LABELS, "emb": b64(label_table(fc, NON_CLOTHING_LABELS, FINE_TEMPLATES)),
+                     "reject_below": CLOTHING_REJECT_BELOW, "ask_below": CLOTHING_ASK_BELOW},
         "pattern": {"labels": PATTERNS, "emb": b64(label_table(fc, PATTERNS, PATTERN_TEMPLATES))},
         "material": {"labels": MATERIALS, "emb": b64(label_table(fc, MATERIALS, MATERIAL_TEMPLATES))},
         "occasion": {"labels": OCCASIONS, "emb": b64(occ)},

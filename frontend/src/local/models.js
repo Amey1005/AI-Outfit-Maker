@@ -25,9 +25,11 @@ function report(name, loaded, total) {
   listeners.forEach((fn) => fn({ ...progress }));
 }
 
-async function fetchCached(name) {
-  const url = MODEL_URL + name;
+// `version` changes the cache key, so visitors who cached an older copy of a file download the new one.
+async function fetchCached(name, version) {
+  const url = MODEL_URL + name + (version ? `?v=${version}` : "");
   const cache = "caches" in window ? await caches.open(CACHE).catch(() => null) : null;
+  if (cache && version) await cache.delete(MODEL_URL + name).catch(() => {});   // the unversioned old copy
   const hit = cache && (await cache.match(url));
   if (hit) {
     const buf = await hit.arrayBuffer();
@@ -74,11 +76,14 @@ function f16ToF32(u16) {
 // ---------------------------------------------------------------- text tables
 let textPromise;
 export function loadText() {
-  textPromise ??= fetchCached("clip_text.json").then((buf) => {
+  textPromise ??= fetchCached("clip_text.json", 2).then((buf) => {   // v2: adds the non-clothing labels
     const d = JSON.parse(new TextDecoder().decode(buf));
     const table = (t) => ({ labels: t.labels, emb: decodeF32(t.emb) });
     return {
-      fine: table(d.fine), pattern: table(d.pattern), material: table(d.material), occasion: table(d.occasion),
+      fine: table(d.fine),
+      // absent from clip_text.json files exported before the clothing check: the check is then skipped
+      negative: d.negative && { ...table(d.negative), rejectBelow: d.negative.reject_below, askBelow: d.negative.ask_below },
+      pattern: table(d.pattern), material: table(d.material), occasion: table(d.occasion),
       catalog: { items: d.catalog.items, emb: decodeF32(d.catalog.emb) },
     };
   }).catch((e) => { textPromise = null; throw e; });

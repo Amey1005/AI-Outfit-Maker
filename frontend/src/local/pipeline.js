@@ -289,16 +289,42 @@ function zeroShot(emb, table, labels = table.labels) {
   return { label: labels[i], conf: p[i], probs: p };
 }
 
+// Zero-shot over the clothing labels AND the non-clothing ones; returns the summed probability of the clothing
+// labels. Without the negatives softmax must pick some clothing label, so a photo of a cat became "jacket".
+function clothingProb(emb, text) {
+  const n = text.fine.labels.length;
+  const both = { labels: [...text.fine.labels, ...text.negative.labels], emb: new Float32Array(text.fine.emb.length + text.negative.emb.length) };
+  both.emb.set(text.fine.emb);
+  both.emb.set(text.negative.emb, text.fine.emb.length);
+  return zeroShot(emb, both).probs.slice(0, n).reduce((a, b) => a + b, 0);
+}
+
+export class NotClothing extends Error {
+  constructor(prob, sure) {
+    super(sure ? "This doesn't look like a clothing item. If it is, pick its type and upload it again."
+      : "Not sure this photo shows a clothing item.");
+    this.code = sure ? "not_clothing" : "unsure";
+    this.prob = prob;
+  }
+}
+
 export function toJpeg(im, quality = 0.9) {
   return new Promise((resolve) => toCanvas(im).toBlob(resolve, "image/jpeg", quality));
 }
 
-// The whole upload pipeline. `typeHint` overrides the predicted type; menswear is never tagged dress/skirt.
-export async function tagPhoto(file, typeHint, wear) {
+// The whole upload pipeline. `typeHint` overrides the predicted type (and skips the clothing check); menswear is
+// never tagged dress/skirt. Throws NotClothing for photos that don't look like clothing, unless `confirmed`
+// and only borderline.
+export async function tagPhoto(file, typeHint, wear, confirmed = false) {
   if (typeHint && !(typeHint in FINE_TO_COARSE)) throw new Error(`unknown type '${typeHint}'`);
   const [photo, text] = await Promise.all([loadPhoto(file), loadText()]);
   const { clean, fg, display } = await preprocess(photo);
   const emb = await embed(clean);
+  if (!typeHint && text.negative) {
+    const prob = clothingProb(emb, text);
+    if (prob < text.negative.rejectBelow) throw new NotClothing(prob, true);
+    if (prob < text.negative.askBelow && !confirmed) throw new NotClothing(prob, false);
+  }
   const labels = text.fine.labels.filter((l) => !(wear === "menswear" && WOMENSWEAR_ONLY.has(l)));
   let { label: fine, conf, probs } = zeroShot(emb, text.fine, labels);
   if (SPORT_LABELS.has(fine) && conf < SPORT_MIN_CONFIDENCE) {

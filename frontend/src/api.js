@@ -46,13 +46,19 @@ export async function api(path, { method = "GET", json, form } = {}) {
   const res = await fetch(`${API_URL}${path}`, { method, headers, body });
   if (!res.ok) {
     let detail = res.statusText;
+    let extra = {};
     try {
       const d = await res.json();
-      detail = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
+      if (d.detail?.code) {   // e.g. {code: "unsure", message, clothing_prob} from the clothing check
+        detail = d.detail.message;
+        extra = { code: d.detail.code, clothingProb: d.detail.clothing_prob };
+      } else {
+        detail = typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
+      }
     } catch {
       /* keep statusText */
     }
-    throw new Error(detail);
+    throw Object.assign(new Error(detail), extra);
   }
   return res.status === 204 ? null : res.json();
 }

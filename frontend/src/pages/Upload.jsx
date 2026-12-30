@@ -13,6 +13,7 @@ export default function Upload({ goTo }) {
   const [added, setAdded] = useState([]);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(null); // files waiting for the menswear/womenswear answer
+  const [unsure, setUnsure] = useState([]); // photos the clothing check was unsure about: {key, file, wear, type, prob, url}
 
   useEffect(() => {
     if (!pending) return;
@@ -21,23 +22,49 @@ export default function Upload({ goTo }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [pending]);
 
+  async function send(file, wear, forcedType, confirm = false) {
+    const form = new FormData();
+    form.append("file", file);
+    if (forcedType) form.append("type", forcedType);
+    form.append("wear", wear);
+    if (confirm) form.append("confirm", "true");
+    const item = await api("/wardrobe/items", { method: "POST", form });
+    setAdded((a) => [item, ...a]);
+  }
+
   async function upload(files, wear) {
     setPending(null);
     setBusy(true);
     setError("");
+    const errors = [];
     for (const file of files) {
-      const form = new FormData();
-      form.append("file", file);
-      if (type) form.append("type", type);
-      form.append("wear", wear);
       try {
-        const item = await api("/wardrobe/items", { method: "POST", form });
-        setAdded((a) => [item, ...a]);
+        await send(file, wear, type);
       } catch (e) {
-        setError(`${file.name}: ${e.message}`);
+        if (e.code === "unsure") {
+          const entry = { key: `${file.name}-${Date.now()}-${Math.random()}`, file, wear, type, prob: e.clothingProb, url: URL.createObjectURL(file) };
+          setUnsure((u) => [...u, entry]);
+        } else errors.push(`${file.name}: ${e.message}`);
       }
     }
+    setError(errors.join("\n"));
     setType(""); // a forced type applies to this batch only, never silently to the next photos
+    setBusy(false);
+  }
+
+  function dropUnsure(entry) {
+    URL.revokeObjectURL(entry.url);
+    setUnsure((u) => u.filter((x) => x.key !== entry.key));
+  }
+
+  async function addAnyway(entry) {
+    setBusy(true);
+    try {
+      await send(entry.file, entry.wear, entry.type, true);
+      dropUnsure(entry);
+    } catch (e) {
+      setError(`${entry.file.name}: ${e.message}`);
+    }
     setBusy(false);
   }
 
@@ -76,7 +103,27 @@ export default function Upload({ goTo }) {
           </button>
         )}
       </div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error whitespace-pre-line">{error}</p>}
+      {unsure.length > 0 && (
+        <div className="space-y-3">
+          <p className="text-sm font-semibold">Is this clothing? The AI isn&apos;t sure about {unsure.length === 1 ? "this photo" : "these photos"}.</p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {unsure.map((u) => (
+              <li key={u.key} className="card flex items-center gap-3 p-3">
+                <img src={u.url} alt={u.file.name} className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="truncate font-medium">{u.file.name}</p>
+                  <p className="text-charcoal/60">Looks {Math.round((u.prob ?? 0) * 100)}% like clothing</p>
+                  <div className="mt-2 flex gap-2">
+                    <button disabled={busy} onClick={() => addAnyway(u)} className="btn-primary px-3 py-1 text-xs">Add anyway</button>
+                    <button disabled={busy} onClick={() => dropUnsure(u)} className="text-xs text-charcoal/60 hover:text-charcoal">Skip</button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
         {added.map((it) => (
           <li key={it.id} className="card card-hover group">
